@@ -5,8 +5,8 @@
       ".read": true,
 
       "$entry_id": {
-        // Allow writes only if the data is valid
-        ".write": "!data.exists() || auth == null",
+        // New entries only: nobody can change or delete an existing entry
+        ".write": "!data.exists() && newData.exists()",
         ".validate": "newData.hasChildren(['name', 'score', 'category', 'timestamp'])
                       && newData.child('name').isString()
                       && newData.child('name').val().length >= 1
@@ -15,9 +15,15 @@
                       && newData.child('score').val() >= 0
                       && newData.child('score').val() <= 200
                       && newData.child('category').isString()
+                      && newData.child('category').val().length <= 40
                       && newData.child('timestamp').isNumber()",
 
-        // Prevent adding extra unknown fields
+        // Optional fields the app also sends
+        "countryCode": { ".validate": "newData.isString() && newData.val().length <= 3" },
+        "weekKey":     { ".validate": "newData.isString() && newData.val().length <= 12" },
+
+        // Allow the known fields above, reject anything else
+        "name": {}, "score": {}, "category": {}, "timestamp": {},
         "$other": { ".validate": false }
       }
     }

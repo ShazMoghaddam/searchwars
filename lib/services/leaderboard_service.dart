@@ -56,7 +56,7 @@ enum VerifiedTier { none, verified, gold, legendary }
 
 class LeaderboardService {
   static const String _node = 'leaderboard';
-  static String get _url => '\$kFirebaseUrl/\$_node.json';
+  static String get _url => '$kFirebaseUrl/$_node.json';
 
   /// Current ISO week key — "2026-W18"
   static String get currentWeekKey {
@@ -118,7 +118,7 @@ class LeaderboardService {
           .map((e) => LeaderboardEntry.fromJson(e.key, e.value as Map<String, dynamic>))
           .toList();
     } catch (e) {
-      debugPrint('Leaderboard fetch error: \$e');
+      debugPrint('Leaderboard fetch error: $e');
       return [];
     }
   }
@@ -185,9 +185,9 @@ class LeaderboardService {
         body: body,
       ).timeout(const Duration(seconds: 12));
 
-      debugPrint('[Leaderboard] POST status: \${res.statusCode}');
+      debugPrint('[Leaderboard] POST status: ${res.statusCode}');
       if (res.statusCode != 200) {
-        debugPrint('[Leaderboard] POST body: \${res.body}');
+        debugPrint('[Leaderboard] POST body: ${res.body}');
         return (rank: -1, isNewBest: false);
       }
 
@@ -205,39 +205,8 @@ class LeaderboardService {
 
       return (rank: rank, isNewBest: wasNewBest);
     } catch (e) {
-      debugPrint('[Leaderboard] Submit error: \$e');
+      debugPrint('[Leaderboard] Submit error: $e');
       return (rank: -1, isNewBest: false);
-    }
-  }
-
-  // ── Delete ────────────────────────────────────────────────────────────────
-
-  static Future<bool> deleteScore({required String name}) async {
-    if (!kLeaderboardEnabled) return false;
-    try {
-      final res = await http.get(Uri.parse(_url))
-          .timeout(const Duration(seconds: 10));
-      if (res.statusCode != 200 || res.body == 'null') return false;
-
-      final raw     = jsonDecode(res.body) as Map<String, dynamic>;
-      final nameKey = name.toLowerCase().trim();
-      final toDelete = raw.entries
-          .where((e) {
-            final v = e.value as Map<String, dynamic>;
-            return (v['name'] as String? ?? '').toLowerCase().trim() == nameKey;
-          })
-          .map((e) => e.key)
-          .toList();
-
-      for (final id in toDelete) {
-        await http.delete(
-            Uri.parse('\$kFirebaseUrl/\$_node/\$id.json'))
-            .timeout(const Duration(seconds: 8));
-      }
-      return toDelete.isNotEmpty;
-    } catch (e) {
-      debugPrint('Delete error: \$e');
-      return false;
     }
   }
 
@@ -270,7 +239,7 @@ class LeaderboardService {
     return List.generate(data.length, (i) {
       final (name, score, cc, cat) = data[i];
       return LeaderboardEntry(
-        id: 'demo_\$i', name: name, score: score, category: cat,
+        id: 'demo_$i', name: name, score: score, category: cat,
         timestamp: DateTime.now().millisecondsSinceEpoch - i * 3600000,
         countryCode: cc,
         weekKey: i < 10 ? week : 'prev', // first 10 are "this week"

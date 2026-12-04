@@ -216,49 +216,6 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
     });
   }
 
-  Future<void> _deleteEntry(LeaderboardEntry entry) async {
-    final confirmed = await showDialog<bool>(context: context, builder: (_) =>
-        AlertDialog(
-          backgroundColor: AppColors.surface,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Text('Remove your score?',
-              style: TextStyle(color: AppColors.textPrimary,
-                  fontSize: 18, fontWeight: FontWeight.w700)),
-          content: Text('This removes "${entry.name}" from the leaderboard.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 14)),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(_, false),
-                child: const Text('Cancel')),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.wrong,
-                  foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-              onPressed: () => Navigator.pop(_, true),
-              child: const Text('Remove', style: TextStyle(fontWeight: FontWeight.w700)),
-            ),
-          ],
-        ));
-    if (confirmed != true) return;
-
-    setState(() => _loading = true);
-    final ok = await LeaderboardService.deleteScore(name: entry.name);
-    if (ok) {
-      _allTime.removeWhere((e) => e.name.toLowerCase() == entry.name.toLowerCase());
-      _weekly.removeWhere((e) => e.name.toLowerCase() == entry.name.toLowerCase());
-    }
-    setState(() => _loading = false);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        backgroundColor: ok ? AppColors.wrong : AppColors.textSecondary,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        content: Text(ok ? '${entry.name} removed from leaderboard'
-            : 'Could not remove. Try again.',
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-      ));
-    }
-  }
-
   // ── Build ─────────────────────────────────────────────────────────────────
 
   @override
@@ -428,7 +385,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
               curve: Interval((i * 0.04).clamp(0.0, 0.8), 1.0,
                   curve: Curves.easeOut))),
             child: _LeaderboardRow(rank: rank, entry: entry,
-                isMe: _myRank == rank, onDelete: () => _deleteEntry(entry)),
+                isMe: _myRank == rank),
           );
         }),
       ],
@@ -442,16 +399,13 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
       scale: CurvedAnimation(parent: _listCtrl, curve: Curves.elasticOut),
       child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
         if (hasTwo)
-          Expanded(child: _PodiumCard(entry: top[1], rank: 2, height: 130,
-              onDelete: () => _deleteEntry(top[1])))
+          Expanded(child: _PodiumCard(entry: top[1], rank: 2, height: 130))
         else const Expanded(child: SizedBox()),
         const SizedBox(width: 8),
-        Expanded(flex: 1, child: _PodiumCard(entry: top[0], rank: 1, height: 165,
-            onDelete: () => _deleteEntry(top[0]))),
+        Expanded(flex: 1, child: _PodiumCard(entry: top[0], rank: 1, height: 165)),
         const SizedBox(width: 8),
         if (hasThree)
-          Expanded(child: _PodiumCard(entry: top[2], rank: 3, height: 110,
-              onDelete: () => _deleteEntry(top[2])))
+          Expanded(child: _PodiumCard(entry: top[2], rank: 3, height: 110))
         else const Expanded(child: SizedBox()),
       ]),
     );
@@ -486,10 +440,9 @@ class _PodiumCard extends StatelessWidget {
   final LeaderboardEntry entry;
   final int rank;
   final double height;
-  final VoidCallback onDelete;
 
   const _PodiumCard({required this.entry, required this.rank,
-      required this.height, required this.onDelete});
+      required this.height});
 
   static const _medals = ['🥇', '🥈', '🥉'];
   static const _colors = [AppColors.gold, Color(0xFFC0C0C0), Color(0xFFCD7F32)];
@@ -500,7 +453,6 @@ class _PodiumCard extends StatelessWidget {
     final color = _colors[rank - 1];
 
     return GestureDetector(
-      onLongPress: onDelete,
       child: Container(
         height: height,
         decoration: BoxDecoration(
@@ -546,16 +498,14 @@ class _LeaderboardRow extends StatelessWidget {
   final int rank;
   final LeaderboardEntry entry;
   final bool isMe;
-  final VoidCallback onDelete;
 
   const _LeaderboardRow({required this.rank, required this.entry,
-      required this.isMe, required this.onDelete});
+      required this.isMe});
 
   @override
   Widget build(BuildContext context) {
     final color = AppTheme.categoryColor(entry.category);
     return GestureDetector(
-      onLongPress: onDelete,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 300),
         margin: const EdgeInsets.only(bottom: 8),
